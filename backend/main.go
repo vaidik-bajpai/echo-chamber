@@ -5,8 +5,12 @@ import (
 	"fmt"
 	"net/http"
 
+	"github.com/clerkinc/clerk-sdk-go/clerk"
 	"github.com/go-playground/validator/v10"
+	_ "github.com/joho/godotenv/autoload"
 	"github.com/vaidik-bajpai/echo-chamber/backend/internal/handler"
+	"github.com/vaidik-bajpai/echo-chamber/backend/internal/helper"
+	"github.com/vaidik-bajpai/echo-chamber/backend/internal/middleware"
 	"github.com/vaidik-bajpai/echo-chamber/backend/internal/models"
 	"go.uber.org/zap"
 )
@@ -31,7 +35,23 @@ func main() {
 		logger, _ = zap.NewProduction()
 	}
 
-	hdl := handler.NewHTTPHandler(config, logger, validate)
+	logger.Info("creating clerk client")
+	clerkSecret := helper.GetEnvStrOrPanic("CLERK_SECRET_KEY")
+	clerkClient, err := clerk.NewClient(clerkSecret)
+	if err != nil {
+		logger.Error("error occured while establishing clerk client", zap.Error(err))
+		return
+	}
+
+	logger.Info("initialising middleware package")
+	m := middleware.NewMiddleware(logger, clerkClient)
+
+	logger.Info("loading request handlers")
+	hdl := handler.NewHTTPHandler(config, logger, validate, m)
+
+	logger.Info("setting up server routes")
 	r := hdl.SetupRoutes()
+
+	logger.Info("starting the server", zap.String("host", config.Host), zap.Int("port", config.Port))
 	http.ListenAndServe(fmt.Sprintf("%s:%d", config.Host, config.Port), r)
 }

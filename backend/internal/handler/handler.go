@@ -4,8 +4,10 @@ import (
 	"net/http"
 
 	"github.com/go-chi/chi/v5"
+	"github.com/go-chi/cors"
 	"github.com/go-playground/validator/v10"
 	"github.com/vaidik-bajpai/echo-chamber/backend/internal/helper"
+	"github.com/vaidik-bajpai/echo-chamber/backend/internal/middleware"
 	"github.com/vaidik-bajpai/echo-chamber/backend/internal/models"
 	"go.uber.org/zap"
 )
@@ -16,27 +18,48 @@ type Handler interface {
 }
 
 type HTTPHandler struct {
-	config *models.Config
-	logger *zap.Logger
+	config      *models.Config
+	logger      *zap.Logger
+	middlewares *middleware.Middleware
+	validator   *validator.Validate
 }
 
-func NewHTTPHandler(cfg *models.Config, l *zap.Logger, v *validator.Validate) *HTTPHandler {
+func NewHTTPHandler(cfg *models.Config, l *zap.Logger, v *validator.Validate, m *middleware.Middleware) *HTTPHandler {
 	return &HTTPHandler{
-		config: cfg,
-		logger: l,
+		config:      cfg,
+		logger:      l,
+		validator:   v,
+		middlewares: m,
 	}
 }
 
 func (h *HTTPHandler) SetupRoutes() *chi.Mux {
 	r := chi.NewRouter()
 
+	cors := cors.New(cors.Options{
+		AllowedOrigins:   []string{"*"},
+		AllowedMethods:   []string{"GET", "POST", "PUT", "DELETE", "OPTIONS"},
+		AllowedHeaders:   []string{"Accept", "Authorization", "Content-Type", "X-CSRF-Token"},
+		ExposedHeaders:   []string{"Link"},
+		AllowCredentials: true,
+		MaxAge:           300,
+	})
+
+	r.Use(cors.Handler)
+
 	r.Route("/api/v1", func(r chi.Router) {
 		r.Get("/health", h.handlerHealthCheck)
+
+		r.Route("/protected", func(r chi.Router) {
+			r.Use(h.middlewares.Authenticate)
+			r.Get("/", h.handlerHealthCheck)
+		})
 	})
 
 	return r
 }
 
 func (h *HTTPHandler) handlerHealthCheck(w http.ResponseWriter, r *http.Request) {
+	h.logger.Info("health check endpoint hit!")
 	helper.WriteSuccess(w, h.logger, http.StatusOK, "server is healthy", h.config)
 }
