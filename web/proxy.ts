@@ -1,6 +1,31 @@
-import { clerkMiddleware } from '@clerk/nextjs/server'
+import { clerkMiddleware, createRouteMatcher } from '@clerk/nextjs/server'
+import { NextResponse } from 'next/server';
 
-export default clerkMiddleware()
+const isPublicRoute = createRouteMatcher(["/sign-in(.*)", "/sign-up(.*)"])
+const isOrgSelectionRoute = createRouteMatcher(["./org-selection(.*)"]) 
+
+export default clerkMiddleware(async (auth, req) => {
+  const { userId, orgId } = await auth();
+
+  if(isPublicRoute(req)) {
+    return NextResponse.next()
+  }
+
+  if(!userId) {
+    await auth.protect();
+  }
+
+  if(isOrgSelectionRoute(req)) {
+    NextResponse.next();
+  }
+
+  if(userId && !orgId) {
+    const orgSelection = new URL("/org-selection", req.url);
+    return NextResponse.redirect(orgSelection);
+  }
+
+  return NextResponse.next();
+})
 
 export const config = {
   matcher: [
