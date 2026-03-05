@@ -37,7 +37,9 @@ func NewR2Store(logger *zap.Logger) *R2Store {
 		logger.Panic("error occured while loading r2 store", zap.Error(err))
 	}
 
-	client := s3.NewFromConfig(cfg)
+	client := s3.NewFromConfig(cfg, func(o *s3.Options) {
+		o.BaseEndpoint = &url
+	})
 
 	return &R2Store{
 		client:     client,
@@ -48,11 +50,11 @@ func NewR2Store(logger *zap.Logger) *R2Store {
 	}
 }
 
-func (s *R2Store) UploadAudio(ctx context.Context, file io.Reader) error {
+func (s *R2Store) UploadAudio(ctx context.Context, file io.Reader, key string) error {
 	contentType := "audio/wav"
 	_, err := s.client.PutObject(ctx, &s3.PutObjectInput{
 		Bucket:      &s.bucketName,
-		Key:         &s.url,
+		Key:         &key,
 		Body:        file,
 		ContentType: &contentType,
 	})
