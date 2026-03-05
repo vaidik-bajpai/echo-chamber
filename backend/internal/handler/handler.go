@@ -9,6 +9,7 @@ import (
 	"github.com/vaidik-bajpai/echo-chamber/backend/internal/helper"
 	"github.com/vaidik-bajpai/echo-chamber/backend/internal/middleware"
 	"github.com/vaidik-bajpai/echo-chamber/backend/internal/models"
+	"github.com/vaidik-bajpai/echo-chamber/backend/internal/store"
 	"go.uber.org/zap"
 )
 
@@ -22,14 +23,16 @@ type HTTPHandler struct {
 	logger      *zap.Logger
 	middlewares *middleware.Middleware
 	validator   *validator.Validate
+	store       store.Storer
 }
 
-func NewHTTPHandler(cfg *models.Config, l *zap.Logger, v *validator.Validate, m *middleware.Middleware) *HTTPHandler {
+func NewHTTPHandler(cfg *models.Config, l *zap.Logger, v *validator.Validate, m *middleware.Middleware, s store.Storer) *HTTPHandler {
 	return &HTTPHandler{
 		config:      cfg,
 		logger:      l,
 		validator:   v,
 		middlewares: m,
+		store:       s,
 	}
 }
 
@@ -61,5 +64,5 @@ func (h *HTTPHandler) SetupRoutes() *chi.Mux {
 
 func (h *HTTPHandler) handlerHealthCheck(w http.ResponseWriter, r *http.Request) {
 	h.logger.Info("health check endpoint hit!")
-	helper.WriteSuccess(w, h.logger, http.StatusOK, "server is healthy", h.config)
+	helper.WriteSuccess(w, http.StatusOK, "server is healthy", h.config)
 }

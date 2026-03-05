@@ -12,6 +12,7 @@ import (
 	"github.com/vaidik-bajpai/echo-chamber/backend/internal/helper"
 	"github.com/vaidik-bajpai/echo-chamber/backend/internal/middleware"
 	"github.com/vaidik-bajpai/echo-chamber/backend/internal/models"
+	"github.com/vaidik-bajpai/echo-chamber/backend/internal/store"
 	"go.uber.org/zap"
 )
 
@@ -34,20 +35,23 @@ func main() {
 	} else {
 		logger, _ = zap.NewProduction()
 	}
+	helper.SetupLogger(logger)
 
 	logger.Info("creating clerk client")
 	clerkSecret := helper.GetEnvStrOrPanic("CLERK_SECRET_KEY")
 	clerkClient, err := clerk.NewClient(clerkSecret)
 	if err != nil {
-		logger.Error("error occured while establishing clerk client", zap.Error(err))
-		return
+		logger.Panic("error occured while establishing clerk client", zap.Error(err))
 	}
+
+	logger.Info("loading initialising object store connection")
+	storeClient := store.NewR2Store(logger)
 
 	logger.Info("initialising middleware package")
 	m := middleware.NewMiddleware(logger, clerkClient)
 
 	logger.Info("loading request handlers")
-	hdl := handler.NewHTTPHandler(config, logger, validate, m)
+	hdl := handler.NewHTTPHandler(config, logger, validate, m, storeClient)
 
 	logger.Info("setting up server routes")
 	r := hdl.SetupRoutes()

@@ -23,19 +23,19 @@ func (m *Middleware) Authenticate(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		token := r.Header.Get("Authorization")
 		if token == "" {
-			helper.WriteError(w, m.logger, http.StatusUnauthorized, "auth token missing")
+			helper.WriteError(w, http.StatusUnauthorized, "auth token missing")
 			return
 		}
 
 		parts := strings.Split(token, " ")
 		if len(parts) != 2 && parts[0] != "Bearer" {
-			helper.WriteError(w, m.logger, http.StatusUnauthorized, "invalid token format")
+			helper.WriteError(w, http.StatusUnauthorized, "invalid token format")
 			return
 		}
 
 		claims, err := m.client.VerifyToken(parts[1])
 		if err != nil {
-			helper.WriteError(w, m.logger, http.StatusUnauthorized, "invalid auth token")
+			helper.WriteError(w, http.StatusUnauthorized, "invalid auth token")
 			return
 		}
 

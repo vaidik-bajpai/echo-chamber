@@ -17,7 +17,7 @@ func ReadJSON(r *http.Request, container any) error {
 	return nil
 }
 
-func writeJSON(w http.ResponseWriter, logger *zap.Logger, jsonData any) error {
+func writeJSON(w http.ResponseWriter, jsonData any) error {
 	res, err := json.Marshal(jsonData)
 	if err != nil {
 		return err
@@ -32,15 +32,15 @@ func writeJSON(w http.ResponseWriter, logger *zap.Logger, jsonData any) error {
 	return nil
 }
 
-func WriteError(w http.ResponseWriter, logger *zap.Logger, status int, err string) error {
-	return writeJSON(w, logger, models.ErrRes{
+func WriteError(w http.ResponseWriter, status int, err string) error {
+	return writeJSON(w, models.ErrRes{
 		Status: status,
 		Err:    err,
 	})
 }
 
-func WriteSuccess(w http.ResponseWriter, logger *zap.Logger, status int, msg string, data any) error {
-	return writeJSON(w, logger, models.Res{
+func WriteSuccess(w http.ResponseWriter, status int, msg string, data any) error {
+	return writeJSON(w, models.Res{
 		Status: status,
 		Msg:    msg,
 		Data:   data,
