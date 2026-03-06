@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"net/http"
 
-	"github.com/clerkinc/clerk-sdk-go/clerk"
+	"github.com/clerk/clerk-sdk-go/v2"
 	"github.com/go-playground/validator/v10"
 	_ "github.com/joho/godotenv/autoload"
 	"github.com/vaidik-bajpai/echo-chamber/backend/internal/handler"
@@ -37,18 +37,13 @@ func main() {
 	}
 	helper.SetupLogger(logger)
 
-	logger.Info("creating clerk client")
-	clerkSecret := helper.GetEnvStrOrPanic("CLERK_SECRET_KEY")
-	clerkClient, err := clerk.NewClient(clerkSecret)
-	if err != nil {
-		logger.Panic("error occured while establishing clerk client", zap.Error(err))
-	}
+	clerk.SetKey(helper.GetEnvStrOrPanic("CLERK_SECRET_KEY"))
 
 	logger.Info("loading initialising object store connection")
 	storeClient := store.NewR2Store(logger)
 
 	logger.Info("initialising middleware package")
-	m := middleware.NewMiddleware(logger, clerkClient)
+	m := middleware.NewMiddleware(logger)
 
 	logger.Info("loading request handlers")
 	hdl := handler.NewHTTPHandler(config, logger, validate, m, storeClient)

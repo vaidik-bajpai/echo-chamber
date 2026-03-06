@@ -3,6 +3,7 @@ package handler
 import (
 	"net/http"
 
+	clerkhttp "github.com/clerk/clerk-sdk-go/v2/http"
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/cors"
 	"github.com/go-playground/validator/v10"
@@ -54,6 +55,7 @@ func (h *HTTPHandler) SetupRoutes() *chi.Mux {
 		r.Get("/health", h.handlerHealthCheck)
 
 		r.Route("/protected", func(r chi.Router) {
+			r.Use(clerkhttp.WithHeaderAuthorization())
 			r.Use(h.middlewares.Authenticate)
 			r.Get("/", h.handlerHealthCheck)
 		})
