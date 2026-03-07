@@ -10,7 +10,7 @@ import (
 	"github.com/vaidik-bajpai/echo-chamber/backend/internal/helper"
 	"github.com/vaidik-bajpai/echo-chamber/backend/internal/middleware"
 	"github.com/vaidik-bajpai/echo-chamber/backend/internal/models"
-	"github.com/vaidik-bajpai/echo-chamber/backend/internal/store"
+	"github.com/vaidik-bajpai/echo-chamber/backend/internal/service"
 	"go.uber.org/zap"
 )
 
@@ -24,16 +24,16 @@ type HTTPHandler struct {
 	logger      *zap.Logger
 	middlewares *middleware.Middleware
 	validator   *validator.Validate
-	store       store.Storer
+	voiceSvc    *service.VoiceService
 }
 
-func NewHTTPHandler(cfg *models.Config, l *zap.Logger, v *validator.Validate, m *middleware.Middleware, s store.Storer) *HTTPHandler {
+func NewHTTPHandler(cfg *models.Config, l *zap.Logger, v *validator.Validate, m *middleware.Middleware, voiceSvc *service.VoiceService) *HTTPHandler {
 	return &HTTPHandler{
 		config:      cfg,
 		logger:      l,
 		validator:   v,
 		middlewares: m,
-		store:       s,
+		voiceSvc:    voiceSvc,
 	}
 }
 
@@ -54,10 +54,12 @@ func (h *HTTPHandler) SetupRoutes() *chi.Mux {
 	r.Route("/api/v1", func(r chi.Router) {
 		r.Get("/health", h.handlerHealthCheck)
 
-		r.Route("/protected", func(r chi.Router) {
+		r.Route("/voices", func(r chi.Router) {
 			r.Use(clerkhttp.WithHeaderAuthorization())
 			r.Use(h.middlewares.Authenticate)
-			r.Get("/", h.handlerHealthCheck)
+
+			r.Get("/", h.handleGetVoices)
+			r.Delete("/{voiceID}", h.handleDeleteVoice)
 		})
 	})
 

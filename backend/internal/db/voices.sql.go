@@ -58,3 +58,187 @@ func (q *Queries) CreateVoice(ctx context.Context, arg CreateVoiceParams) (Voice
 	)
 	return i, err
 }
+
+const deleteVoice = `-- name: DeleteVoice :one
+DELETE FROM voices
+WHERE id = $1 AND variant != 'SYSTEM' AND org_id = $2 RETURNING r2_object_key
+`
+
+type DeleteVoiceParams struct {
+	ID    string      `json:"id"`
+	OrgID pgtype.Text `json:"org_id"`
+}
+
+func (q *Queries) DeleteVoice(ctx context.Context, arg DeleteVoiceParams) (pgtype.Text, error) {
+	row := q.db.QueryRow(ctx, deleteVoice, arg.ID, arg.OrgID)
+	var r2_object_key pgtype.Text
+	err := row.Scan(&r2_object_key)
+	return r2_object_key, err
+}
+
+const getAllCustomVoices = `-- name: GetAllCustomVoices :many
+SELECT id, name, description, category, language, variant, r2_object_key
+FROM voices
+WHERE variant='CUSTOM'
+AND org_id = $1
+AND (
+    COALESCE($2, '') = ''
+    OR name ILIKE '%' || $2 || '%'
+    OR description ILIKE '%' || $2 || '%'
+)
+ORDER BY created_at DESC
+`
+
+type GetAllCustomVoicesParams struct {
+	OrgID       pgtype.Text `json:"org_id"`
+	SearchQuery interface{} `json:"search_query"`
+}
+
+type GetAllCustomVoicesRow struct {
+	ID          string        `json:"id"`
+	Name        string        `json:"name"`
+	Description pgtype.Text   `json:"description"`
+	Category    VoiceCategory `json:"category"`
+	Language    string        `json:"language"`
+	Variant     VoiceVariant  `json:"variant"`
+	R2ObjectKey pgtype.Text   `json:"r2_object_key"`
+}
+
+func (q *Queries) GetAllCustomVoices(ctx context.Context, arg GetAllCustomVoicesParams) ([]GetAllCustomVoicesRow, error) {
+	rows, err := q.db.Query(ctx, getAllCustomVoices, arg.OrgID, arg.SearchQuery)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []GetAllCustomVoicesRow
+	for rows.Next() {
+		var i GetAllCustomVoicesRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Name,
+			&i.Description,
+			&i.Category,
+			&i.Language,
+			&i.Variant,
+			&i.R2ObjectKey,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const getAllSystemVoices = `-- name: GetAllSystemVoices :many
+SELECT id, name, description, category, language, variant, r2_object_key
+FROM voices
+WHERE variant='CUSTOM'
+AND org_id = $1
+AND (
+    COALESCE($2, '') = ''
+    OR name ILIKE '%' || $2 || '%'
+    OR description ILIKE '%' || $2 || '%'
+)
+ORDER BY created_at DESC
+`
+
+type GetAllSystemVoicesParams struct {
+	OrgID       pgtype.Text `json:"org_id"`
+	SearchQuery interface{} `json:"search_query"`
+}
+
+type GetAllSystemVoicesRow struct {
+	ID          string        `json:"id"`
+	Name        string        `json:"name"`
+	Description pgtype.Text   `json:"description"`
+	Category    VoiceCategory `json:"category"`
+	Language    string        `json:"language"`
+	Variant     VoiceVariant  `json:"variant"`
+	R2ObjectKey pgtype.Text   `json:"r2_object_key"`
+}
+
+func (q *Queries) GetAllSystemVoices(ctx context.Context, arg GetAllSystemVoicesParams) ([]GetAllSystemVoicesRow, error) {
+	rows, err := q.db.Query(ctx, getAllSystemVoices, arg.OrgID, arg.SearchQuery)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []GetAllSystemVoicesRow
+	for rows.Next() {
+		var i GetAllSystemVoicesRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Name,
+			&i.Description,
+			&i.Category,
+			&i.Language,
+			&i.Variant,
+			&i.R2ObjectKey,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const getAllVoices = `-- name: GetAllVoices :many
+SELECT id, name, description, category, language, variant, r2_object_key
+FROM voices
+WHERE (org_id = $1 OR variant = 'SYSTEM')
+AND (
+    COALESCE($2, '') = ''
+    OR name ILIKE '%' || $2 || '%'
+    OR description ILIKE '%' || $2 || '%'
+)
+ORDER BY created_at DESC
+`
+
+type GetAllVoicesParams struct {
+	OrgID       pgtype.Text `json:"org_id"`
+	SearchQuery interface{} `json:"search_query"`
+}
+
+type GetAllVoicesRow struct {
+	ID          string        `json:"id"`
+	Name        string        `json:"name"`
+	Description pgtype.Text   `json:"description"`
+	Category    VoiceCategory `json:"category"`
+	Language    string        `json:"language"`
+	Variant     VoiceVariant  `json:"variant"`
+	R2ObjectKey pgtype.Text   `json:"r2_object_key"`
+}
+
+func (q *Queries) GetAllVoices(ctx context.Context, arg GetAllVoicesParams) ([]GetAllVoicesRow, error) {
+	rows, err := q.db.Query(ctx, getAllVoices, arg.OrgID, arg.SearchQuery)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []GetAllVoicesRow
+	for rows.Next() {
+		var i GetAllVoicesRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Name,
+			&i.Description,
+			&i.Category,
+			&i.Language,
+			&i.Variant,
+			&i.R2ObjectKey,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}

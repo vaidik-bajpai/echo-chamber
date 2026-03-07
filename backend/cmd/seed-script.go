@@ -14,7 +14,7 @@ import (
 	"go.uber.org/zap"
 
 	"github.com/vaidik-bajpai/echo-chamber/backend/internal/db"
-	"github.com/vaidik-bajpai/echo-chamber/backend/internal/store"
+	"github.com/vaidik-bajpai/echo-chamber/backend/internal/storage"
 )
 
 const voicesDir = "assets/system-voices"
@@ -41,7 +41,7 @@ func main() {
 
 	q := db.New(tx)
 
-	r2Client := store.NewR2Store(zap.NewNop())
+	r2Client := storage.NewR2Store(zap.NewNop())
 
 	files, err := os.ReadDir(voicesDir)
 	if err != nil {

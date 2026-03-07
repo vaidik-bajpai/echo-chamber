@@ -1,18 +1,22 @@
 package main
 
 import (
+	"context"
 	"flag"
 	"fmt"
 	"net/http"
 
 	"github.com/clerk/clerk-sdk-go/v2"
 	"github.com/go-playground/validator/v10"
+	"github.com/jackc/pgx/v5/pgxpool"
 	_ "github.com/joho/godotenv/autoload"
+	"github.com/vaidik-bajpai/echo-chamber/backend/internal/db"
 	"github.com/vaidik-bajpai/echo-chamber/backend/internal/handler"
 	"github.com/vaidik-bajpai/echo-chamber/backend/internal/helper"
 	"github.com/vaidik-bajpai/echo-chamber/backend/internal/middleware"
 	"github.com/vaidik-bajpai/echo-chamber/backend/internal/models"
-	"github.com/vaidik-bajpai/echo-chamber/backend/internal/store"
+	"github.com/vaidik-bajpai/echo-chamber/backend/internal/service"
+	"github.com/vaidik-bajpai/echo-chamber/backend/internal/storage"
 	"go.uber.org/zap"
 )
 
@@ -40,13 +44,22 @@ func main() {
 	clerk.SetKey(helper.GetEnvStrOrPanic("CLERK_SECRET_KEY"))
 
 	logger.Info("loading initialising object store connection")
-	storeClient := store.NewR2Store(logger)
+	storage := storage.NewR2Store(logger)
 
 	logger.Info("initialising middleware package")
 	m := middleware.NewMiddleware(logger)
 
+	dbClient, err := pgxpool.New(context.Background(), helper.GetEnvStrOrPanic("POSTGRESQL_CONN_STRING"))
+	if err != nil {
+		logger.Fatal("failed to create database connection", zap.Error(err))
+	}
+
+	store := db.NewStore(dbClient)
+
+	voiceSvc := service.NewVoiceService(store, storage, logger)
+
 	logger.Info("loading request handlers")
-	hdl := handler.NewHTTPHandler(config, logger, validate, m, storeClient)
+	hdl := handler.NewHTTPHandler(config, logger, validate, m, voiceSvc)
 
 	logger.Info("setting up server routes")
 	r := hdl.SetupRoutes()
