@@ -49,3 +49,15 @@ func (v *VoiceService) DeleteVoice(ctx context.Context, voiceID string, orgID st
 
 	return nil
 }
+
+func (v *VoiceService) GetVoiceByID(ctx context.Context, voiceID string, orgID string) (db.GetVoiceByIDRow, error) {
+	voice, err := v.store.GetVoiceByID(ctx, db.GetVoiceByIDParams{
+		ID:    voiceID,
+		OrgID: pgtype.Text{String: orgID, Valid: true},
+	})
+	if err != nil {
+		return db.GetVoiceByIDRow{}, err
+	}
+
+	return voice, nil
+}

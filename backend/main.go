@@ -17,6 +17,7 @@ import (
 	"github.com/vaidik-bajpai/echo-chamber/backend/internal/models"
 	"github.com/vaidik-bajpai/echo-chamber/backend/internal/service"
 	"github.com/vaidik-bajpai/echo-chamber/backend/internal/storage"
+	"github.com/vaidik-bajpai/echo-chamber/backend/internal/tts"
 	"go.uber.org/zap"
 )
 
@@ -58,8 +59,11 @@ func main() {
 
 	voiceSvc := service.NewVoiceService(store, storage, logger)
 
+	ttsClient := tts.NewClient()
+	genSvc := service.NewGenerateService(store, storage, logger, ttsClient)
+
 	logger.Info("loading request handlers")
-	hdl := handler.NewHTTPHandler(config, logger, validate, m, voiceSvc)
+	hdl := handler.NewHTTPHandler(config, logger, validate, m, voiceSvc, genSvc)
 
 	logger.Info("setting up server routes")
 	r := hdl.SetupRoutes()

@@ -25,15 +25,17 @@ type HTTPHandler struct {
 	middlewares *middleware.Middleware
 	validator   *validator.Validate
 	voiceSvc    *service.VoiceService
+	genSvc      *service.GenerateService
 }
 
-func NewHTTPHandler(cfg *models.Config, l *zap.Logger, v *validator.Validate, m *middleware.Middleware, voiceSvc *service.VoiceService) *HTTPHandler {
+func NewHTTPHandler(cfg *models.Config, l *zap.Logger, v *validator.Validate, m *middleware.Middleware, voiceSvc *service.VoiceService, genSvc *service.GenerateService) *HTTPHandler {
 	return &HTTPHandler{
 		config:      cfg,
 		logger:      l,
 		validator:   v,
 		middlewares: m,
 		voiceSvc:    voiceSvc,
+		genSvc:      genSvc,
 	}
 }
 
@@ -60,6 +62,15 @@ func (h *HTTPHandler) SetupRoutes() *chi.Mux {
 
 			r.Get("/", h.handleGetVoices)
 			r.Delete("/{voiceID}", h.handleDeleteVoice)
+		})
+
+		r.Route("/generations", func(r chi.Router) {
+			r.Use(clerkhttp.WithHeaderAuthorization())
+			r.Use(h.middlewares.Authenticate)
+
+			r.Get("/{generationID}", h.handleGetGenerationByID)
+			r.Get("/", h.handleGetAllGenerations)
+			r.Post("/", h.handleCreateGeneration)
 		})
 	})
 

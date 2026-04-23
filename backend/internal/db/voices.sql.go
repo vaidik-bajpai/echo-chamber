@@ -242,3 +242,34 @@ func (q *Queries) GetAllVoices(ctx context.Context, arg GetAllVoicesParams) ([]G
 	}
 	return items, nil
 }
+
+const getVoiceByID = `-- name: GetVoiceByID :one
+SELECT id, name, r2_object_key FROM voices 
+WHERE id = $1 
+AND (
+    variant='SYSTEM' 
+    OR (
+        org_id = $2 
+        AND 
+        variant='CUSTOM'
+    )
+)
+`
+
+type GetVoiceByIDParams struct {
+	ID    string      `json:"id"`
+	OrgID pgtype.Text `json:"org_id"`
+}
+
+type GetVoiceByIDRow struct {
+	ID          string      `json:"id"`
+	Name        string      `json:"name"`
+	R2ObjectKey pgtype.Text `json:"r2_object_key"`
+}
+
+func (q *Queries) GetVoiceByID(ctx context.Context, arg GetVoiceByIDParams) (GetVoiceByIDRow, error) {
+	row := q.db.QueryRow(ctx, getVoiceByID, arg.ID, arg.OrgID)
+	var i GetVoiceByIDRow
+	err := row.Scan(&i.ID, &i.Name, &i.R2ObjectKey)
+	return i, err
+}
