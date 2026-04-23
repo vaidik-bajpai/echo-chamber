@@ -3,6 +3,7 @@ package helper
 import (
 	"encoding/json"
 	"net/http"
+	"strings"
 
 	"github.com/vaidik-bajpai/echo-chamber/backend/internal/models"
 	"go.uber.org/zap"
@@ -48,9 +49,14 @@ func WriteSuccess(w http.ResponseWriter, status int, msg string, data any) error
 	})
 }
 
-func WriteAudio(w http.ResponseWriter, data []byte) error {
+func WriteAudio(w http.ResponseWriter, data []byte, variant *string) error {
 	w.Header().Set("Content-Type", "audio/wav")
-	w.Header().Set("Cache-Control", "private, max-age=3600")
+	if variant == nil || strings.ToLower(*variant) == "system" {
+		w.Header().Set("Cache-Control", "private, max-age=3600")
+	} else {
+		w.Header().Set("Cache-Control", "private, max-age=80400")
+	}
+
 	w.WriteHeader(http.StatusOK)
 	if _, err := w.Write(data); err != nil {
 		logger.Error("error ocurred while writing data to connection", zap.Error(err))

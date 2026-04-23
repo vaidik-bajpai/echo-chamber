@@ -61,6 +61,7 @@ func (h *HTTPHandler) SetupRoutes() *chi.Mux {
 			r.Use(h.middlewares.Authenticate)
 
 			r.Get("/", h.handleGetVoices)
+			r.Get("/{voiceID}", h.handleGetVoiceAudio)
 			r.Delete("/{voiceID}", h.handleDeleteVoice)
 		})
 
@@ -71,6 +72,13 @@ func (h *HTTPHandler) SetupRoutes() *chi.Mux {
 			r.Get("/{generationID}", h.handleGetGenerationByID)
 			r.Get("/", h.handleGetAllGenerations)
 			r.Post("/", h.handleCreateGeneration)
+		})
+
+		r.Route("/audio", func(r chi.Router) {
+			r.Use(clerkhttp.WithHeaderAuthorization())
+			r.Use(h.middlewares.Authenticate)
+
+			r.Get("/{generationID}", h.handleGetGeneratedAudio)
 		})
 	})
 

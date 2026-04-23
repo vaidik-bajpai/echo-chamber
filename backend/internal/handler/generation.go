@@ -3,6 +3,7 @@ package handler
 import (
 	"context"
 	"fmt"
+	"io"
 	"net/http"
 
 	"github.com/vaidik-bajpai/echo-chamber/backend/internal/helper"
@@ -86,4 +87,41 @@ func (h *HTTPHandler) handleCreateGeneration(w http.ResponseWriter, r *http.Requ
 	helper.WriteSuccess(w, http.StatusOK, "successfully created the generation", map[string]string{
 		"generationID": genID,
 	})
+}
+
+func (h *HTTPHandler) handleGetGeneratedAudio(w http.ResponseWriter, r *http.Request) {
+	user := helper.GetUserContext(r)
+
+	generationID := r.PathValue("generationID")
+	generation, err := h.genSvc.GetCompleteGeneration(context.TODO(), user.OrgID, generationID)
+	if err != nil {
+		helper.WriteError(w, http.StatusInternalServerError, "could not fetch the generation")
+		return
+	}
+
+	if !generation.R2ObjectKey.Valid || generation.R2ObjectKey.String == "" {
+		helper.WriteError(w, http.StatusInternalServerError, "audio is not available for the generation yet")
+		return
+	}
+
+	signedURL, err := h.genSvc.GetSignedAudioURL(context.TODO(), generation.R2ObjectKey.String)
+	if err != nil {
+		helper.WriteError(w, http.StatusInternalServerError, "could not fetch safe url")
+		return
+	}
+
+	audioResp, err := http.Get(signedURL)
+	if err != nil {
+		helper.WriteError(w, http.StatusInternalServerError, "could not fetch the audio")
+		return
+	}
+	defer audioResp.Body.Close()
+
+	audio, err := io.ReadAll(audioResp.Body)
+	if err != nil {
+		helper.WriteError(w, http.StatusInternalServerError, "could not read the audio")
+		return
+	}
+
+	helper.WriteAudio(w, audio, nil)
 }

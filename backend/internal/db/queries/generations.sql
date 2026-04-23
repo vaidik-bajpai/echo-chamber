@@ -43,3 +43,20 @@ INSERT INTO generations (
 
 -- name: UpdateGeneration :exec
 UPDATE generations SET r2_object_key = $2 WHERE id = $1;
+
+-- name: GetCompleteGenByID :one
+SELECT 
+    id,
+    org_id,
+    voice_id,
+    r2_object_key,
+    text,
+    voice_name,
+    temperature,
+    top_p,
+    top_k,
+    repetition_penalty,
+    created_at,
+    updated_at
+FROM generations 
+WHERE id = $1 AND org_id = $2;

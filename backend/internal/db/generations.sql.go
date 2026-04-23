@@ -125,6 +125,64 @@ func (q *Queries) GetAllGenerations(ctx context.Context, orgID string) ([]GetAll
 	return items, nil
 }
 
+const getCompleteGenByID = `-- name: GetCompleteGenByID :one
+SELECT 
+    id,
+    org_id,
+    voice_id,
+    r2_object_key,
+    text,
+    voice_name,
+    temperature,
+    top_p,
+    top_k,
+    repetition_penalty,
+    created_at,
+    updated_at
+FROM generations 
+WHERE id = $1 AND org_id = $2
+`
+
+type GetCompleteGenByIDParams struct {
+	ID    string `json:"id"`
+	OrgID string `json:"org_id"`
+}
+
+type GetCompleteGenByIDRow struct {
+	ID                string             `json:"id"`
+	OrgID             string             `json:"org_id"`
+	VoiceID           pgtype.Text        `json:"voice_id"`
+	R2ObjectKey       pgtype.Text        `json:"r2_object_key"`
+	Text              string             `json:"text"`
+	VoiceName         string             `json:"voice_name"`
+	Temperature       float64            `json:"temperature"`
+	TopP              float64            `json:"top_p"`
+	TopK              int32              `json:"top_k"`
+	RepetitionPenalty float64            `json:"repetition_penalty"`
+	CreatedAt         pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt         pgtype.Timestamptz `json:"updated_at"`
+}
+
+func (q *Queries) GetCompleteGenByID(ctx context.Context, arg GetCompleteGenByIDParams) (GetCompleteGenByIDRow, error) {
+	row := q.db.QueryRow(ctx, getCompleteGenByID, arg.ID, arg.OrgID)
+	var i GetCompleteGenByIDRow
+	err := row.Scan(
+		&i.ID,
+		&i.OrgID,
+		&i.VoiceID,
+		&i.R2ObjectKey,
+		&i.Text,
+		&i.VoiceName,
+		&i.Temperature,
+		&i.TopP,
+		&i.TopK,
+		&i.RepetitionPenalty,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
 const getGenerationByID = `-- name: GetGenerationByID :one
 SELECT 
     id,

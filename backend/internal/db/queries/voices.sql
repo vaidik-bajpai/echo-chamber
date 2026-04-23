@@ -49,7 +49,7 @@ DELETE FROM voices
 WHERE id = sqlc.arg(id) AND variant != 'SYSTEM' AND org_id = sqlc.arg(org_id) RETURNING r2_object_key;
 
 -- name: GetVoiceByID :one
-SELECT id, name, r2_object_key FROM voices 
+SELECT id, org_id, name, r2_object_key, variant FROM voices 
 WHERE id = $1 
 AND (
     variant='SYSTEM' 

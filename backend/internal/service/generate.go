@@ -94,3 +94,10 @@ func (g *GenerateService) CreateGeneration(ctx context.Context, orgID string, vo
 
 	return generation.ID, nil
 }
+
+func (g *GenerateService) GetCompleteGeneration(ctx context.Context, orgID, genID string) (db.GetCompleteGenByIDRow, error) {
+	return g.store.GetCompleteGenByID(ctx, db.GetCompleteGenByIDParams{
+		OrgID: orgID,
+		ID:    genID,
+	})
+}
