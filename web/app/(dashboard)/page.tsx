@@ -1,9 +1,5 @@
-const Dashboard = () => {
-    return (
-        <h1>
-            Dashboard
-        </h1>
-    );
-}
+import { DashboardView } from "@/features/dashboard/views/dashboard-view";
 
-export default Dashboard;
+export default function DashboardPage() {
+    return <DashboardView />;
+};

@@ -1,33 +1,57 @@
-"use client"
+"use client";
 
-import { AudioLines, Headphones, Home, LayoutDashboard, LayoutGrid, LucideIcon, Settings, Volume2 } from "lucide-react"
-import { Sidebar, SidebarContent, SidebarFooter, SidebarGroup, SidebarGroupContent, SidebarGroupLabel, SidebarHeader, SidebarMenu, SidebarMenuButton, SidebarMenuItem, SidebarRail, SidebarTrigger } from "../ui/sidebar"
-import Link from "next/link"
-import { usePathname } from "next/navigation"
-import { OrganizationSwitcher, useClerk, UserButton } from "@clerk/nextjs"
-import Image from "next/image"
-import { Skeleton } from "../ui/skeleton"
+import Image from "next/image";
+import { usePathname } from "next/navigation";
+
+import {
+    Sidebar,
+    SidebarContent,
+    SidebarFooter,
+    SidebarGroup,
+    SidebarGroupContent,
+    SidebarGroupLabel,
+    SidebarHeader,
+    SidebarMenu,
+    SidebarMenuButton,
+    SidebarMenuItem,
+    SidebarRail,
+    SidebarTrigger,
+} from "@/components/ui/sidebar";
+import { Skeleton } from "@/components/ui/skeleton";
+import {
+    OrganizationSwitcher,
+    UserButton,
+    useClerk
+} from "@clerk/nextjs";
+import {
+    type LucideIcon,
+    Home,
+    LayoutGrid,
+    AudioLines,
+    Volume2,
+    Settings,
+    Headphones,
+} from "lucide-react";
+import Link from "next/link";
 
 interface MenuItem {
-    title: string,
-    url?: string,
-    icon: LucideIcon
-    onClick?: () => void
-}
+    title: string;
+    url?: string;
+    icon: LucideIcon;
+    onClick?: () => void;
+};
 
-interface NavSectionInterface {
-    label?: string,
-    items: MenuItem[]
-    pathname: string
-}
+interface NavSectionProps {
+    label?: string;
+    items: MenuItem[];
+    pathname: string;
+};
 
-const NavSection = ({
-    label, items, pathname
-}: NavSectionInterface) => {
+function NavSection({ label, items, pathname }: NavSectionProps) {
     return (
         <SidebarGroup>
             {label && (
-                <SidebarGroupLabel className="uppercase text-[13px] text-muted-foreground">
+                <SidebarGroupLabel className="text-[13px] uppercase text-muted-foreground">
                     {label}
                 </SidebarGroupLabel>
             )}
@@ -46,7 +70,7 @@ const NavSection = ({
                                 }
                                 onClick={item.onClick}
                                 tooltip={item.title}
-                                className="h-9 py-3 px-2 text-[13px] tracking-tight font-medium border border-transparent data-[active=true]:border-border"
+                                className="h-9 px-3 py-2 text-[13px] tracking-tight font-medium border border-transparent data-[active=true]:border-border data-[active=true]:shadow-[0px_1px_1px_0px_rgba(44,54,53,0.03),inset_0px_0px_0px_2px_white]"
                             >
                                 {item.url ? (
                                     <Link href={item.url}>
@@ -65,10 +89,10 @@ const NavSection = ({
                 </SidebarMenu>
             </SidebarGroupContent>
         </SidebarGroup>
-    )
+    );
 }
 
-const DashboardSidebar = () => {
+export function DashboardSidebar() {
     const pathname = usePathname();
     const clerk = useClerk();
 
@@ -86,15 +110,15 @@ const DashboardSidebar = () => {
         {
             title: "Text to speech",
             url: "/text-to-speech",
-            icon: AudioLines
+            icon: AudioLines,
         },
         {
             title: "Voice cloning",
-            icon: Volume2
-        }
-    ]
+            icon: Volume2,
+        },
+    ];
 
-    const otherMenuItems: MenuItem[] = [
+    const othersMenuItems: MenuItem[] = [
         {
             title: "Settings",
             icon: Settings,
@@ -102,16 +126,26 @@ const DashboardSidebar = () => {
         },
         {
             title: "Help and support",
-            icon: Headphones
-        }
-    ]
+            url: "mailto:business@codewithantonio.com",
+            icon: Headphones,
+        },
+    ];
 
     return (
         <Sidebar collapsible="icon">
             <SidebarHeader className="flex flex-col gap-4 pt-4">
-                <div className="flex items-center gap-2 pl-1 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:pl-0">
-                    <Image src="/logo.svg" alt="Echo Chamber" width={24} height={24} />
-                    <span className="group-data-[collapsible=icon]:hidden font-semibold text-lg tracking-tighter text-foreground">Echo Chamber</span>
+                <div
+                    className="flex items-center gap-2 pl-1 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:pl-0">
+                    <Image
+                        src="/logo.svg"
+                        alt="Echo Chamber"
+                        width={24}
+                        height={24}
+                        className="rounded-sm"
+                    />
+                    <span className="group-data-[collapsible=icon]:hidden font-semibold text-lg tracking-tighter text-foreground">
+                        Echo Chamber
+                    </span>
                     <SidebarTrigger className="ml-auto lg:hidden" />
                 </div>
                 <SidebarMenu>
@@ -123,7 +157,6 @@ const DashboardSidebar = () => {
                                     className="h-8.5 w-full group-data-[collapsible=icon]:size-8 rounded-md border bg-white"
                                 />
                             }
-
                             appearance={{
                                 elements: {
                                     rootBox:
@@ -145,8 +178,12 @@ const DashboardSidebar = () => {
             </SidebarHeader>
             <div className="border-b border-dashed border-border" />
             <SidebarContent>
-                <NavSection pathname={pathname} items={mainMenuItems} />
-                <NavSection label="Others" pathname={pathname} items={otherMenuItems} />
+                <NavSection items={mainMenuItems} pathname={pathname} />
+                <NavSection
+                    label="Others"
+                    items={othersMenuItems}
+                    pathname={pathname}
+                />
             </SidebarContent>
             <div className="border-b border-dashed border-border" />
             <SidebarFooter className="gap-3 py-3">
@@ -155,9 +192,7 @@ const DashboardSidebar = () => {
                         <UserButton
                             showName
                             fallback={
-                                <Skeleton
-                                    className="h-8.5 w-full group-data-[collapsible=icon]:size-8 rounded-md border border-border bg-white"
-                                />
+                                <Skeleton className="h-8.5 w-full group-data-[collapsible=icon]:size-8 rounded-md border border-border bg-white" />
                             }
                             appearance={{
                                 elements: {
@@ -170,15 +205,11 @@ const DashboardSidebar = () => {
                                     userButtonAvatarBox: "size-6!",
                                 }
                             }}
-
                         />
                     </SidebarMenuItem>
                 </SidebarMenu>
             </SidebarFooter>
             <SidebarRail />
         </Sidebar>
-
-    )
+    );
 }
-
-export default DashboardSidebar;
