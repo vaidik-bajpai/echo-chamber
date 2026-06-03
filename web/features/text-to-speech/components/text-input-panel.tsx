@@ -1,7 +1,7 @@
 "use client";
 
 import { Coins } from "lucide-react";
-import { useStore } from "@tanstack/react-form"
+import { useStore } from "@tanstack/react-form";
 
 import { Badge } from "@/components/ui/badge";
 import { Textarea } from "@/components/ui/textarea";
